@@ -1,2 +1,4 @@
 [functions]
   directory = "netlify/functions/"
+[context.deploy-preview]
+  command = "node preview-check.cjs"
