@@ -12,7 +12,7 @@ async function check() {
     '3ee15a107ce3903fb9a951635e25b5fc7ca5adc7660d8a9197d9e5f66e162d6a');
   assert(e.MONGO_DB === 'waline');
   stage = 'parse';
-  const list = x => x.startsWith('[') ? JSON.parse(x) : x.split(',');
+  const list = x => (x.startsWith('[') ? JSON.parse(x) : [x]).flatMap(item => String(item).split(','));
   const ports = list(e.MONGO_PORT || '27017');
   const hosts = list(e.MONGO_HOST).map((h,i) => {
     assert(/^[a-z0-9.-]+\.mongodb\.net$/i.test(h));
