@@ -11,20 +11,22 @@ async function check() {
   assert(createHash('sha256').update(e.MONGO_USER).digest('hex') ===
     '3ee15a107ce3903fb9a951635e25b5fc7ca5adc7660d8a9197d9e5f66e162d6a');
   assert(e.MONGO_DB === 'waline');
-  stage = 'connection';
+  stage = 'parse';
   const list = x => x.startsWith('[') ? JSON.parse(x) : x.split(',');
   const ports = list(e.MONGO_PORT || '27017');
   const hosts = list(e.MONGO_HOST).map((h,i) => {
     assert(/^[a-z0-9.-]+\.mongodb\.net$/i.test(h));
     return h + ':' + Number(ports[i] || ports[0]);
   });
-  const client = new MongoClient('mongodb://' + hosts.join(',') + '/waline', {
-    auth: { user: e.MONGO_USER, password: e.MONGO_PASSWORD },
+  stage = 'client';
+  const auth = encodeURIComponent(e.MONGO_USER) + ':' + encodeURIComponent(e.MONGO_PASSWORD);
+  const client = new MongoClient('mongodb://' + auth + '@' + hosts.join(',') + '/waline', {
     authSource: e.MONGO_AUTHSOURCE || 'admin', ssl: true,
     useNewUrlParser: true, useUnifiedTopology: true, serverSelectionTimeoutMS: 12000,
     ...(e.MONGO_REPLICASET ? { replicaSet: e.MONGO_REPLICASET } : {})
   });
   try {
+    stage = 'connect';
     await client.connect();
     const db = client.db('waline');
     stage = 'roles';
@@ -62,6 +64,6 @@ async function check() {
   } finally { await client.close(); }
 }
 check().catch(err=>{
-  console.error('CHECK failed at',stage,Number(err.code)||0);
+  console.error('CHECK failed at',stage,Number(err.code)||0,err.name.replace(/[^a-zA-Z]/g,''),['auth','SSL','tls','option','port','timeout','network','transaction','session','not supported','replica','undefined','topology','argument','not a function','certificate','authorized','Invalid'].filter(k=>err.message.toLowerCase().includes(k.toLowerCase())).join(','));
   process.exitCode=1;
 });
